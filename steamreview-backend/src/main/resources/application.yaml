@@ -1,0 +1,68 @@
+#file: noinspection YAMLSchemaValidation
+spring:
+
+  application:
+    name: steamreview-backend
+
+  datasource:
+    url: jdbc:mysql://${RDS_HOST:localhost}:${RDS_PORT:3306}/${RDS_NAME:reviewdb}?useSSL=false&serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+    username: ${RDS_USER:root}
+    password: ${RDS_PASS:1234}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 300000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: false
+    open-in-view: false         # OSIV 비활성화 (성능)
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASS:1234}
+  cache:
+    type: redis
+  mail:
+    host: smtp.resend.com
+    port: 587
+    username: resend
+    password: ${RESEND_API_KEY}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+  ai:
+    google:
+      genai:
+        api-key: ${AI_STUDIO_API_KEY}
+        chat:
+          options:
+            model: gemini-3.1-flash-lite
+        vertex-ai: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
+# CORS 허용 출처 (Next.js FE ALB DNS)
+app:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
+
+jwt:
+  secret-key: ${JWT_SECRET_KEY}
+
+mail:
+  from: verify@send.nkdev.shop
+
+#kind: Application

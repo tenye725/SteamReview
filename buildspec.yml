@@ -1,0 +1,17 @@
+version: 0.2
+
+phases:
+  build:
+    commands:
+      - cd steamreview-backend && chmod +x gradlew && ./gradlew bootJar -x test
+  post_build:
+    commands:
+      - cd ..
+      - mkdir -p deploy-backend
+      - cp steamreview-backend/build/libs/steamreview-app.jar deploy-backend/
+
+artifacts:
+  files:
+    - '**/*'
+  base-directory: deploy-backend
+  discard-paths: no

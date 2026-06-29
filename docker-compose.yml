@@ -1,0 +1,104 @@
+services:
+  # 💾 Database: MySQL
+  db:
+    image: mysql:8.0
+    container_name: steam-scope-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${RDS_PASS}     # root 비밀번호도 동일하게 세팅
+      MYSQL_DATABASE: reviewdb             # 명시해준 DB 이름
+      MYSQL_USER: ${RDS_USER}              # admin
+      MYSQL_PASSWORD: ${RDS_PASS}          # 데이터베이스 비밀번호
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./docker-data/mysql:/var/lib/mysql
+    deploy:
+      resources:
+        limits:
+          memory: 400m
+        reservations:
+          memory: 150m
+
+  # ⚡ In-Memory Cache: Redis
+  redis:
+    image: redis:7-alpine
+    container_name: steam-scope-redis
+    restart: always
+    command: redis-server --requirepass ${REDIS_PASS}  # Redis 비밀번호 활성화
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./docker-data/redis:/data
+    deploy:
+      resources:
+        limits:
+          memory: 100m
+        reservations:
+          memory: 30m
+
+  # ☕ Backend: Spring Boot
+  backend:
+    image: steamreview-backend:latest
+    container_name: steam-scope-backend
+    restart: always
+    depends_on:
+      - db
+      - redis
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: 8080
+      CORS_ORIGINS: https://steamscope.nkdev.shop,http://steamscope.nkdev.shop
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      
+      # 도커 내부 네트워크 통신을 위해 컨테이너 이름(db, redis)으로 주소 지정
+      RDS_HOST: db
+      RDS_PORT: 3306
+      RDS_NAME: reviewdb
+      RDS_USER: ${RDS_USER}
+      RDS_PASS: ${RDS_PASS}
+      
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASS: ${REDIS_PASS}
+      
+      # 외부 API 키
+      AI_STUDIO_API_KEY: ${AI_STUDIO_API_KEY}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+    deploy:
+      resources:
+        limits:
+          memory: 600m
+        reservations:
+          memory: 300m
+
+  # 🌐 Frontend: Next.js
+  frontend:
+    image: steamreview-frontend:latest
+    container_name: steam-scope-frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      SERVER_API_URL: http://backend:8080  # 도커 내부 네트워크에서 backend 컨테이너로 API 요청
+    deploy:
+      resources:
+        limits:
+          memory: 400m
+        reservations:
+          memory: 150m
+
+  # ☁️ Cloudflare Tunnel Connector
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: steamscope-tunnel
+    restart: always
+    command: tunnel --no-autoupdate run
+    environment:
+      # 🚨 여기에 아까 대시보드에서 복사한 네 실제 토큰 값을 넣어줘!
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    deploy:
+      resources:
+        limits:
+          memory: 100m  # 터널 커넥터는 가벼워서 100MB면 차고 넘침
